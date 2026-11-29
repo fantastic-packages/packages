@@ -18,8 +18,8 @@ on:
     paths:
     - 'Makefile'
 
-  watch:
-    types: [started]
+  #watch:
+  #  types: [started]
 
 env:
 # 删除早期的 workflow 任务
