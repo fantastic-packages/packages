@@ -296,7 +296,7 @@ jobs:
           FEEDS_DIR: ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}
           DL_DIR: ${{ github.workspace }}/DL
           EXTRA_FEEDS: ${{ env.EXTRA_FEEDS }} ${{ env.SPECIAL_FEEDS }}
-          NO_REPO_FEEDS: 1
+          NO_REPO_FEED: 1
           NO_SHFMT_CHECK: 1
           PACKAGES: ${{ env.PACKAGES || 'fantastic-keyring' }}
           INDEX: 1
@@ -329,7 +329,7 @@ jobs:
           FEEDS_DIR: ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}
           DL_DIR: ${{ github.workspace }}/DL
           EXTRA_FEEDS: ${{ env.EXTRA_FEEDS }} ${{ env.SPECIAL_FEEDS }}
-          NO_REPO_FEEDS: 1
+          NO_REPO_FEED: 1
           NO_SHFMT_CHECK: 1
           PACKAGES: ${{ env.SPECIALS }}
           INDEX: 1
