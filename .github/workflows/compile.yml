@@ -135,13 +135,14 @@ jobs:
           mkdir -p "${{ github.workspace }}/DL"
 
       # Cache restore
-      - name: Cache FEED
+      - name: Restore FEED
         if: env.CACHE_DOWNLOAD == 'true' && !cancelled()
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}
-          key: Cache-FEEDS-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}
+          key: Cache-FEEDS-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-init
           restore-keys: |
+            Cache-FEEDS-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-
             Cache-FEEDS-${{ env.BRANCH }}-
 
       - name: Remove ${{ env.FTSPKGPREFIX }}* FEEDS
@@ -151,14 +152,15 @@ jobs:
           echo "rm -rf ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}/${FTSPKGPREFIX}* 2>/dev/null"
           sudo rm -rf ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}/${FTSPKGPREFIX}* 2>/dev/null
 
-      - name: Cache DL dependencies
+      - name: Restore DL
         if: env.CACHE_DOWNLOAD == 'true' && !cancelled()
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/DL
-          key: Cache-DL-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}
+          key: Cache-DL-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-init
           #key: ${{ runner.os }}-DL-${{ github.ref_name }}-${{ hashFiles('Makefile') }}-${{ github.sha }}
           restore-keys: |
+            Cache-DL-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-
             Cache-DL-${{ env.BRANCH }}-
           #restore-keys: |
           #  ${{ runner.os }}-DL-${{ github.ref_name }}-${{ hashFiles('Makefile') }}-
@@ -184,7 +186,8 @@ jobs:
             echo "ghost-dl download failed"
           fi
 
-      - name: Display structure of Cache files
+      - name: Display structure & hash of Cache files
+        id: cache-before
         if: env.CACHE_DOWNLOAD == 'true' && !cancelled()
         shell: bash
         run: |
@@ -205,8 +208,26 @@ jobs:
           sudo find ${{ github.workspace }}/FEEDS -maxdepth 2
           endgroup
           #
+          group "Calculate hash of ${{ github.workspace }}/FEEDS"
+          HASH=$(cd "${{ github.workspace }}/FEEDS" \
+            && sudo find . -type f -print0 \
+            | xargs -0 -n 200 -P $(nproc) sudo sha256sum \
+            | LC_ALL=C sort -k2 | sha256sum | awk '{print $1}')
+          echo "FEEDS Hash: $HASH"
+          echo "feeds_hash=$HASH" >> "$GITHUB_OUTPUT"
+          endgroup
+          #
           group "find ${{ github.workspace }}/DL -maxdepth 3"
           sudo find ${{ github.workspace }}/DL -maxdepth 3
+          endgroup
+          #
+          group "Calculate hash of ${{ github.workspace }}/DL"
+          HASH=$(cd "${{ github.workspace }}/DL" \
+            && sudo find . -type f -print0 \
+            | xargs -0 -n 200 -P $(nproc) sudo sha256sum \
+            | LC_ALL=C sort -k2 | sha256sum | awk '{print $1}')
+          echo "DL Hash: $HASH"
+          echo "dl_hash=$HASH" >> "$GITHUB_OUTPUT"
           endgroup
 
       # Key restore
@@ -432,7 +453,9 @@ jobs:
           sudo chmod -R o+r ${{ github.workspace }}/FEEDS/
           sudo chmod -R o+r ${{ github.workspace }}/DL/
 
-      - name: Display structure of Cache files
+      - name: Display structure & hash of Cache files
+        id: cache-after
+        if: env.CACHE_DOWNLOAD == 'true' && !cancelled()
         shell: bash
         run: |
           group() {
@@ -452,6 +475,39 @@ jobs:
           sudo find ${{ github.workspace }}/FEEDS -maxdepth 2
           endgroup
           #
+          group "Calculate hash of ${{ github.workspace }}/FEEDS"
+          HASH=$(cd "${{ github.workspace }}/FEEDS" \
+            && sudo find . -type f -print0 \
+            | xargs -0 -n 200 -P $(nproc) sudo sha256sum \
+            | LC_ALL=C sort -k2 | sha256sum | awk '{print $1}')
+          echo "FEEDS Hash: $HASH"
+          echo "feeds_hash=$HASH" >> "$GITHUB_OUTPUT"
+          endgroup
+          #
           group "find ${{ github.workspace }}/DL -maxdepth 3"
           sudo find ${{ github.workspace }}/DL -maxdepth 3
           endgroup
+          #
+          group "Calculate hash of ${{ github.workspace }}/DL"
+          HASH=$(cd "${{ github.workspace }}/DL" \
+            && sudo find . -type f -print0 \
+            | xargs -0 -n 200 -P $(nproc) sudo sha256sum \
+            | LC_ALL=C sort -k2 | sha256sum | awk '{print $1}')
+          echo "DL Hash: $HASH"
+          echo "dl_hash=$HASH" >> "$GITHUB_OUTPUT"
+          endgroup
+
+      # Cache save
+      - name: Save FEED
+        if: env.CACHE_DOWNLOAD == 'true' && (steps.cache-before.outputs.feeds_hash != steps.cache-after.outputs.feeds_hash) && !cancelled()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}/FEEDS/${{ env.BRANCH }}
+          key: Cache-FEEDS-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-${{ steps.cache-after.outputs.feeds_hash }}
+
+      - name: Save DL
+        if: env.CACHE_DOWNLOAD == 'true' && (steps.cache-before.outputs.dl_hash != steps.cache-after.outputs.dl_hash) && !cancelled()
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ github.workspace }}/DL
+          key: Cache-DL-${{ env.BRANCH }}-${{ hashFiles('**/Makefile') }}-${{ steps.cache-after.outputs.dl_hash }}
