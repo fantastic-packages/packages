@@ -431,3 +431,27 @@ jobs:
         run: |
           sudo chmod -R o+r ${{ github.workspace }}/FEEDS/
           sudo chmod -R o+r ${{ github.workspace }}/DL/
+
+      - name: Display structure of Cache files
+        shell: bash
+        run: |
+          group() {
+            endgroup
+            echo "::group::  $1"
+            GROUP=1
+          }
+          endgroup() {
+            if [ -n "$GROUP" ]; then
+              echo "::endgroup::"
+            fi
+            GROUP=
+          }
+          trap 'endgroup' ERR
+          #
+          group "find ${{ github.workspace }}/FEEDS -maxdepth 2"
+          sudo find ${{ github.workspace }}/FEEDS -maxdepth 2
+          endgroup
+          #
+          group "find ${{ github.workspace }}/DL -maxdepth 3"
+          sudo find ${{ github.workspace }}/DL -maxdepth 3
+          endgroup
