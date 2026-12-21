@@ -152,7 +152,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Delete old Workflow Runs
-        uses: Mattraks/delete-workflow-runs@v2.1.0
+        uses: Mattraks/delete-workflow-runs@v2.1.1
         if: env.DELETE_OLD_WORKFLOW == 'true' && !cancelled()
         with:
           retain_days: ${{ env.WORKFLOW_RETAIN_DAYS }}
