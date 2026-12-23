@@ -3,8 +3,8 @@
 # Ref: https://github.com/muink/luci-app-packagesync/blob/master/root/etc/init.d/packagesync#L126
 OPENWRT_URL="https://openwrt.tetaneutral.net"
 VERSION="$( \
-	curl -sL "$OPENWRT_URL/" | sed -En '/Stable Release/,/(Old|Upcoming) Stable Release/p' \
-	| sed -n '/<ul>/,/<\/ul>/p' | grep 'OpenWrt' \
+	curl -sL "$OPENWRT_URL/" | sed -En '/Stable/,/(Old|Upcoming) Stable/p' \
+	| sed -n '/<h2>/,/<\/h2>/p' | grep 'OpenWrt' \
 	| sed -E "s|.+\breleases/([^/]+)/.+|\1|g" \
 )"
 TARGETS="$(curl -sL "$OPENWRT_URL/releases/$VERSION/targets/" \
